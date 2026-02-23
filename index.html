@@ -608,20 +608,56 @@
       const emailTo = "klatdienhoff@gmail.com";
       const emailSubject = "Website Inquiry";
       const emailBody = "Hello Diego,\n\n";
-      const emailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailTo)}&su=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
-      const gmailAppUrl = `googlegmail://co?to=${encodeURIComponent(emailTo)}&subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+      const encodedTo = encodeURIComponent(emailTo);
+      const encodedSubject = encodeURIComponent(emailSubject);
+      const encodedBody = encodeURIComponent(emailBody);
+      const composeQuery = `to=${encodedTo}&subject=${encodedSubject}&body=${encodedBody}`;
+      const emailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodedTo}&su=${encodedSubject}&body=${encodedBody}`;
+      const gmailAppUrl = `googlegmail://co?${composeQuery}`;
+      const gmailIosUrl = `googlegmail:///co?${composeQuery}`;
+      const gmailAndroidIntentUrl = `intent://co?${composeQuery}#Intent;scheme=googlegmail;package=com.google.android.gm;end`;
       const emailLinks = document.querySelectorAll(".email-link");
       if (emailLinks.length) {
+        const isAndroid = /Android/i.test(navigator.userAgent || "");
+        const appTargetUrl = isAndroid ? gmailAndroidIntentUrl : gmailAppUrl;
+
         const openEmailCompose = () => {
-          const launchTime = Date.now();
-          window.location.href = gmailAppUrl;
+          let appOpened = false;
+          const markAppOpened = () => {
+            appOpened = true;
+          };
+
+          const onVisibilityChange = () => {
+            if (document.visibilityState === "hidden") {
+              markAppOpened();
+            }
+          };
+
+          const cleanup = () => {
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+            window.removeEventListener("pagehide", markAppOpened);
+          };
+
+          document.addEventListener("visibilitychange", onVisibilityChange);
+          window.addEventListener("pagehide", markAppOpened, { once: true });
+
+          window.location.href = appTargetUrl;
+
+          if (!isAndroid) {
+            window.setTimeout(() => {
+              if (!appOpened && document.visibilityState === "visible") {
+                window.location.href = gmailIosUrl;
+              }
+            }, 220);
+          }
 
           window.setTimeout(() => {
-            const appNotOpened = document.visibilityState === "visible" && Date.now() - launchTime < 1800;
+            const appNotOpened = !appOpened && document.visibilityState === "visible";
             if (appNotOpened) {
               window.location.href = emailWebUrl;
             }
-          }, 1200);
+            cleanup();
+          }, isAndroid ? 1200 : 1500);
         };
 
         emailLinks.forEach((link) => {
