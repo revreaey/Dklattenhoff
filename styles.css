@@ -870,6 +870,88 @@ h3 {
   gap: 0.6rem;
 }
 
+.email-compose-card {
+  width: min(560px, 96vw);
+}
+
+.email-compose-help {
+  margin-top: 0;
+  font-size: 0.9rem;
+}
+
+.email-compose-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.email-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.email-field-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+
+.email-field input,
+.email-field select,
+.email-field textarea {
+  width: 100%;
+  border: 1px solid rgba(14, 95, 83, 0.3);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  padding: 0.5rem 0.62rem;
+}
+
+.email-field input:focus-visible,
+.email-field select:focus-visible,
+.email-field textarea:focus-visible {
+  outline: 2px solid rgba(14, 95, 83, 0.45);
+  outline-offset: 1px;
+  border-color: var(--brand);
+}
+
+.email-field input[readonly] {
+  background: rgba(14, 95, 83, 0.07);
+}
+
+.email-field textarea {
+  resize: vertical;
+  min-height: 130px;
+}
+
+.email-add-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sender-email-input {
+  flex: 1;
+}
+
+.sender-email-add-btn {
+  white-space: nowrap;
+}
+
+.email-compose-note {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.email-compose-note.is-error {
+  color: #9f2d2d;
+}
+
+.email-compose-note.is-success {
+  color: var(--brand);
+}
+
 .choice-close {
   margin-top: 0.8rem;
   border: 1px solid rgba(14, 95, 83, 0.35);
@@ -1050,6 +1132,22 @@ body.theme-dark .choice-card {
   background: rgba(27, 35, 45, 0.98);
 }
 
+body.theme-dark .email-field input,
+body.theme-dark .email-field select,
+body.theme-dark .email-field textarea {
+  background: rgba(21, 31, 42, 0.92);
+  border-color: rgba(134, 229, 214, 0.35);
+  color: #e6f2ff;
+}
+
+body.theme-dark .email-field input[readonly] {
+  background: rgba(46, 168, 150, 0.18);
+}
+
+body.theme-dark .email-compose-note.is-error {
+  color: #ff9797;
+}
+
 body.theme-dark .contact-email-btn {
   background: rgba(31, 41, 52, 0.82);
 }
@@ -1217,6 +1315,10 @@ body.theme-dark .site-footer {
   }
 
   .choice-actions {
+    flex-direction: column;
+  }
+
+  .email-add-row {
     flex-direction: column;
   }
 }

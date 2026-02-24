@@ -383,6 +383,57 @@
       <button class="choice-close" type="button" aria-label="Close Facebook options">Close</button>
     </div>
   </div>
+  <div class="choice-modal" id="email-compose-modal" aria-hidden="true" role="dialog" aria-labelledby="email-compose-title">
+    <div class="choice-card email-compose-card">
+      <h3 id="email-compose-title">Compose Email</h3>
+      <p>Write your message to klatdienhoff@gmail.com and choose where to open it.</p>
+      <p class="email-compose-help">Browsers cannot auto-read your personal accounts, so add your email(s) below and select one.</p>
+      <form class="email-compose-form" novalidate>
+        <label class="email-field">
+          <span class="email-field-label">To</span>
+          <input class="email-to-input" type="email" value="klatdienhoff@gmail.com" readonly />
+        </label>
+        <label class="email-field">
+          <span class="email-field-label">Your Email List</span>
+          <select class="sender-email-select" aria-label="Select your email">
+            <option value="">Use currently signed-in account</option>
+          </select>
+        </label>
+        <div class="email-field">
+          <span class="email-field-label">Add Your Email</span>
+          <div class="email-add-row">
+            <input class="sender-email-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" />
+            <button class="btn btn-ghost sender-email-add-btn" type="button">Add</button>
+          </div>
+        </div>
+        <label class="email-field">
+          <span class="email-field-label">Open With</span>
+          <select class="email-provider-select" aria-label="Select email provider">
+            <option value="mailto">Default mail app</option>
+            <option value="gmail">Gmail</option>
+            <option value="outlook">Outlook</option>
+            <option value="yahoo">Yahoo Mail</option>
+          </select>
+        </label>
+        <label class="email-field">
+          <span class="email-field-label">Subject</span>
+          <input class="email-subject-input" type="text" value="Website Inquiry" />
+        </label>
+        <label class="email-field">
+          <span class="email-field-label">Message</span>
+          <textarea class="email-body-input" rows="6">Hello Diego,
+
+</textarea>
+        </label>
+        <p class="email-compose-note" aria-live="polite"></p>
+        <div class="choice-actions">
+          <button class="btn btn-primary email-compose-open-btn" type="submit">Open Composer</button>
+          <button class="btn btn-ghost email-compose-reset-btn" type="button">Reset</button>
+        </div>
+      </form>
+      <button class="choice-close email-compose-close" type="button" aria-label="Close email options">Close</button>
+    </div>
+  </div>
   <div class="capture-shield" id="capture-shield" aria-hidden="true">
     <p class="capture-shield-text">Screenshots are disabled on this page.</p>
   </div>
@@ -606,66 +657,245 @@
       }
 
       const emailTo = "klatdienhoff@gmail.com";
-      const emailSubject = "Website Inquiry";
-      const emailBody = "Hello Diego,\n\n";
-      const encodedTo = encodeURIComponent(emailTo);
-      const encodedSubject = encodeURIComponent(emailSubject);
-      const encodedBody = encodeURIComponent(emailBody);
-      const composeQuery = `to=${encodedTo}&subject=${encodedSubject}&body=${encodedBody}`;
-      const emailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodedTo}&su=${encodedSubject}&body=${encodedBody}`;
-      const gmailAppUrl = `googlegmail://co?${composeQuery}`;
-      const gmailIosUrl = `googlegmail:///co?${composeQuery}`;
-      const gmailAndroidIntentUrl = `intent://co?${composeQuery}#Intent;scheme=googlegmail;package=com.google.android.gm;end`;
+      const emailDefaultSubject = "Website Inquiry";
+      const emailDefaultBody = "Hello Diego,\n\n";
       const emailLinks = document.querySelectorAll(".email-link");
-      if (emailLinks.length) {
-        const isAndroid = /Android/i.test(navigator.userAgent || "");
-        const appTargetUrl = isAndroid ? gmailAndroidIntentUrl : gmailAppUrl;
+      const emailComposeModal = document.querySelector("#email-compose-modal");
 
-        const openEmailCompose = () => {
-          let appOpened = false;
-          const markAppOpened = () => {
-            appOpened = true;
-          };
+      if (emailComposeModal && emailLinks.length) {
+        const senderEmailsStorageKey = "sender-email-list";
+        const emailComposeForm = emailComposeModal.querySelector(".email-compose-form");
+        const senderEmailSelect = emailComposeModal.querySelector(".sender-email-select");
+        const senderEmailInput = emailComposeModal.querySelector(".sender-email-input");
+        const senderEmailAddButton = emailComposeModal.querySelector(".sender-email-add-btn");
+        const emailProviderSelect = emailComposeModal.querySelector(".email-provider-select");
+        const emailSubjectInput = emailComposeModal.querySelector(".email-subject-input");
+        const emailBodyInput = emailComposeModal.querySelector(".email-body-input");
+        const emailComposeResetButton = emailComposeModal.querySelector(".email-compose-reset-btn");
+        const emailComposeCloseButton = emailComposeModal.querySelector(".email-compose-close");
+        const emailComposeNote = emailComposeModal.querySelector(".email-compose-note");
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        let activeEmailTrigger = null;
 
-          const onVisibilityChange = () => {
-            if (document.visibilityState === "hidden") {
-              markAppOpened();
-            }
-          };
+        const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
 
-          const cleanup = () => {
-            document.removeEventListener("visibilitychange", onVisibilityChange);
-            window.removeEventListener("pagehide", markAppOpened);
-          };
-
-          document.addEventListener("visibilitychange", onVisibilityChange);
-          window.addEventListener("pagehide", markAppOpened, { once: true });
-
-          window.location.href = appTargetUrl;
-
-          if (!isAndroid) {
-            window.setTimeout(() => {
-              if (!appOpened && document.visibilityState === "visible") {
-                window.location.href = gmailIosUrl;
-              }
-            }, 220);
+        const setEmailComposeNote = (message = "", isError = false) => {
+          if (!emailComposeNote) {
+            return;
           }
 
-          window.setTimeout(() => {
-            const appNotOpened = !appOpened && document.visibilityState === "visible";
-            if (appNotOpened) {
-              window.location.href = emailWebUrl;
-            }
-            cleanup();
-          }, isAndroid ? 1200 : 1500);
+          emailComposeNote.textContent = message;
+          emailComposeNote.classList.toggle("is-error", Boolean(message) && isError);
+          emailComposeNote.classList.toggle("is-success", Boolean(message) && !isError);
         };
 
+        const getStoredSenderEmails = () => {
+          let storedEntries = [];
+          try {
+            storedEntries = JSON.parse(window.localStorage.getItem(senderEmailsStorageKey) || "[]");
+          } catch (error) {
+            storedEntries = [];
+          }
+
+          if (!Array.isArray(storedEntries)) {
+            return [];
+          }
+
+          const uniqueEntries = [];
+          storedEntries.forEach((entry) => {
+            const normalizedEntry = normalizeEmail(entry);
+            if (!emailPattern.test(normalizedEntry) || uniqueEntries.includes(normalizedEntry)) {
+              return;
+            }
+            uniqueEntries.push(normalizedEntry);
+          });
+
+          return uniqueEntries.slice(0, 20);
+        };
+
+        let senderEmails = getStoredSenderEmails();
+
+        const persistSenderEmails = () => {
+          try {
+            window.localStorage.setItem(senderEmailsStorageKey, JSON.stringify(senderEmails));
+          } catch (error) {
+            setEmailComposeNote("Unable to save your email list on this browser.", true);
+          }
+        };
+
+        const renderSenderEmailOptions = () => {
+          const selectedValue = normalizeEmail(senderEmailSelect.value);
+          senderEmailSelect.innerHTML = "";
+
+          const defaultOption = document.createElement("option");
+          defaultOption.value = "";
+          defaultOption.textContent = "Use currently signed-in account";
+          senderEmailSelect.appendChild(defaultOption);
+
+          senderEmails.forEach((senderEmail) => {
+            const option = document.createElement("option");
+            option.value = senderEmail;
+            option.textContent = senderEmail;
+            senderEmailSelect.appendChild(option);
+          });
+
+          if (selectedValue && senderEmails.includes(selectedValue)) {
+            senderEmailSelect.value = selectedValue;
+          }
+        };
+
+        const resetEmailComposeFields = () => {
+          emailProviderSelect.value = "mailto";
+          emailSubjectInput.value = emailDefaultSubject;
+          emailBodyInput.value = emailDefaultBody;
+          setEmailComposeNote("");
+        };
+
+        const openEmailComposeModal = (trigger) => {
+          activeEmailTrigger = trigger;
+          setEmailComposeNote("");
+          emailComposeModal.classList.add("is-open");
+          emailComposeModal.setAttribute("aria-hidden", "false");
+          document.body.classList.add("lock-scroll");
+          emailSubjectInput.focus();
+        };
+
+        const closeEmailComposeModal = () => {
+          emailComposeModal.classList.remove("is-open");
+          emailComposeModal.setAttribute("aria-hidden", "true");
+          if (!document.querySelector(".lightbox.is-open, .choice-modal.is-open")) {
+            document.body.classList.remove("lock-scroll");
+          }
+          if (activeEmailTrigger) {
+            activeEmailTrigger.focus();
+          }
+        };
+
+        const buildComposeUrl = (provider, toAddress, subjectLine, bodyText) => {
+          const encodedTo = encodeURIComponent(toAddress);
+          const encodedSubject = encodeURIComponent(subjectLine);
+          const encodedBody = encodeURIComponent(bodyText);
+
+          if (provider === "gmail") {
+            return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodedTo}&su=${encodedSubject}&body=${encodedBody}`;
+          }
+
+          if (provider === "outlook") {
+            return `https://outlook.office.com/mail/deeplink/compose?to=${encodedTo}&subject=${encodedSubject}&body=${encodedBody}`;
+          }
+
+          if (provider === "yahoo") {
+            return `https://compose.mail.yahoo.com/?to=${encodedTo}&subject=${encodedSubject}&body=${encodedBody}`;
+          }
+
+          return `mailto:${toAddress}?subject=${encodedSubject}&body=${encodedBody}`;
+        };
+
+        const addSenderEmail = () => {
+          const candidateEmail = normalizeEmail(senderEmailInput.value);
+          if (!candidateEmail || !emailPattern.test(candidateEmail)) {
+            setEmailComposeNote("Enter a valid email address before adding.", true);
+            senderEmailInput.focus();
+            return;
+          }
+
+          if (!senderEmails.includes(candidateEmail)) {
+            senderEmails = [...senderEmails, candidateEmail].slice(0, 20);
+            persistSenderEmails();
+            renderSenderEmailOptions();
+          }
+
+          senderEmailSelect.value = candidateEmail;
+          senderEmailInput.value = "";
+          setEmailComposeNote("Email added to your list.");
+        };
+
+        renderSenderEmailOptions();
+        resetEmailComposeFields();
+
         emailLinks.forEach((link) => {
-          link.href = emailWebUrl;
+          link.href = `mailto:${emailTo}?subject=${encodeURIComponent(emailDefaultSubject)}&body=${encodeURIComponent(emailDefaultBody)}`;
           link.addEventListener("click", (event) => {
             event.preventDefault();
-            openEmailCompose();
+            openEmailComposeModal(link);
           });
+        });
+
+        if (senderEmailAddButton && senderEmailInput) {
+          senderEmailAddButton.addEventListener("click", (event) => {
+            event.preventDefault();
+            addSenderEmail();
+          });
+
+          senderEmailInput.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter") {
+              return;
+            }
+            event.preventDefault();
+            addSenderEmail();
+          });
+        }
+
+        if (emailComposeForm && emailProviderSelect && emailSubjectInput && emailBodyInput) {
+          emailComposeForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+
+            const selectedProvider = emailProviderSelect.value || "mailto";
+            const subjectLine = emailSubjectInput.value.trim() || emailDefaultSubject;
+            let messageBody = emailBodyInput.value.trim();
+            const selectedSenderEmail = normalizeEmail(senderEmailSelect ? senderEmailSelect.value : "");
+
+            if (selectedSenderEmail && !emailPattern.test(selectedSenderEmail)) {
+              setEmailComposeNote("Select a valid sender email address.", true);
+              return;
+            }
+
+            if (selectedSenderEmail) {
+              const preferredReplyLine = `Preferred reply email: ${selectedSenderEmail}`;
+              messageBody = messageBody ? `${preferredReplyLine}\n\n${messageBody}` : preferredReplyLine;
+            }
+
+            if (!messageBody) {
+              messageBody = emailDefaultBody.trim();
+            }
+
+            const composeUrl = buildComposeUrl(selectedProvider, emailTo, subjectLine, messageBody);
+            if (!composeUrl) {
+              setEmailComposeNote("Could not prepare your email compose link.", true);
+              return;
+            }
+
+            if (selectedProvider === "mailto") {
+              window.location.href = composeUrl;
+            } else {
+              window.open(composeUrl, "_blank", "noopener,noreferrer");
+            }
+
+            closeEmailComposeModal();
+          });
+        }
+
+        if (emailComposeResetButton) {
+          emailComposeResetButton.addEventListener("click", (event) => {
+            event.preventDefault();
+            resetEmailComposeFields();
+          });
+        }
+
+        if (emailComposeCloseButton) {
+          emailComposeCloseButton.addEventListener("click", closeEmailComposeModal);
+        }
+
+        emailComposeModal.addEventListener("click", (event) => {
+          if (event.target === emailComposeModal) {
+            closeEmailComposeModal();
+          }
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && emailComposeModal.classList.contains("is-open")) {
+            closeEmailComposeModal();
+          }
         });
       }
 
